@@ -51,7 +51,7 @@ const timezones = [
 	{ country: "Israel", timezone: "Asia/Jerusalem", flag: "🇮🇱" },
 	{ country: "Jordan", timezone: "Asia/Amman", flag: "🇯🇴" },
 	{ country: "Lebanon", timezone: "Asia/Beirut", flag: "🇱🇧" },
-	{ country: "Ukraine", timezone: "Europe/Kiev", flag: "🇺🇦" },
+	{ country: "Ukraine", timezone: "Europe/Kyiv", flag: "🇺🇦" },
 	{ country: "Belarus", timezone: "Europe/Minsk", flag: "🇧🇾" },
 	{ country: "Kazakhstan", timezone: "Asia/Almaty", flag: "🇰🇿" },
 	{ country: "Uzbekistan", timezone: "Asia/Tashkent", flag: "🇺🇿" },

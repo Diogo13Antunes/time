@@ -2,13 +2,38 @@ document.addEventListener('DOMContentLoaded', () => {
 	const countrySelect = document.getElementById("country-select");
 	const clock = document.getElementById("clock");
 	const date = document.getElementById("date");
+	const ampm = document.getElementById("ampm");
+	const tzOffset = document.getElementById("tz-offset");
+	const ringFg = document.getElementById("seconds-ring-fg");
+	const srTime = document.getElementById("sr-time");
 	const languageSelect = document.getElementById("language-select");
 	const formatToggle = document.getElementById("format-toggle");
 	const fullscreenBtn = document.getElementById("fullscreen-btn");
 	const fullscreenIcon = document.getElementById("fullscreen-icon");
+	const controlsMenuBtn = document.getElementById("controls-menu-btn");
+	const controlsPanel = document.getElementById("controls-panel");
+	const controlsMenuIcon = document.getElementById("controls-menu-icon");
+	const toast = document.getElementById("toast");
+	const themeDots = document.querySelectorAll(".theme-dot");
+
+	const LOCAL_OPTION_VALUE = "";
+	const THEMES = ["ember", "cyan", "amber", "green"];
+	const STRINGS = {
+		"en-US": { fullscreenError: "Fullscreen unavailable" },
+		"pt-PT": { fullscreenError: "Ecrã cheio indisponível" },
+		"pt-BR": { fullscreenError: "Tela cheia indisponível" },
+	};
+
 	let selectedTimezone = null;
 	let selectedLanguage = "en-US";
 	let is12hMode = false;
+	let selectedTheme = "ember";
+	let formatterCache = null;
+	let formatterKey = "";
+	let lastAnnouncedMinute = -1;
+	let toastTimer = null;
+
+	/* ---------- storage helpers ---------- */
 
 	function loadStoredValue(key, fallback) {
 		try {
@@ -21,13 +46,55 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	function saveValue(key, value) {
 		try {
-			localStorage.setItem(key, value);
+			localStorage.setItem(key, String(value));
 		} catch (e) {
-			// storage unavailable (private mode, etc.) — fail silently
+			// storage unavailable — fail silently
 		}
 	}
 
+	/* ---------- validation helpers ---------- */
+
+	function isValidTimezone(tz) {
+		if (!tz) return false;
+		try {
+			new Intl.DateTimeFormat("en-US", { timeZone: tz });
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	function isValidLocale(locale) {
+		try {
+			new Intl.DateTimeFormat(locale);
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	/* ---------- toast (non-blocking feedback) ---------- */
+
+	function t(key) {
+		const set = STRINGS[selectedLanguage] || STRINGS["en-US"];
+		return set[key] || STRINGS["en-US"][key];
+	}
+
+	function showToast(message) {
+		toast.textContent = message;
+		toast.classList.add("show");
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+	}
+
+	/* ---------- populate selects ---------- */
+
 	function populateSelect() {
+		const localOption = document.createElement("option");
+		localOption.value = LOCAL_OPTION_VALUE;
+		localOption.textContent = "🌍 Local time";
+		countrySelect.appendChild(localOption);
+
 		timezones.forEach(({ country, timezone, flag }) => {
 			const option = document.createElement("option");
 			option.value = timezone;
@@ -36,10 +103,14 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	}
 
-	function updateClock() {
-		const now = new Date();
+	/* ---------- cached formatter (perf) ---------- */
+
+	function getFormatter() {
+		const key = `${selectedLanguage}|${selectedTimezone || "local"}|${is12hMode}`;
+		if (formatterCache && formatterKey === key) {
+			return formatterCache;
+		}
 		const options = {
-			timeZone: selectedTimezone,
 			hour12: is12hMode,
 			hour: "2-digit",
 			minute: "2-digit",
@@ -49,17 +120,97 @@ document.addEventListener('DOMContentLoaded', () => {
 			month: "long",
 			day: "2-digit",
 		};
-		const formatter = new Intl.DateTimeFormat(selectedLanguage, options);
-		const parts = formatter.formatToParts(now);
-		const time = `${parts.find((p) => p.type === "hour").value}:${parts.find((p) => p.type === "minute").value}:${parts.find((p) => p.type === "second").value}`;
-		const dayOfWeek = parts.find((p) => p.type === "weekday").value;
-		const day = parts.find((p) => p.type === "day").value;
-		const month = parts.find((p) => p.type === "month").value;
-		const year = parts.find((p) => p.type === "year").value;
+		if (selectedTimezone) {
+			options.timeZone = selectedTimezone;
+		}
+		formatterCache = new Intl.DateTimeFormat(selectedLanguage, options);
+		formatterKey = key;
+		return formatterCache;
+	}
 
+	/* ---------- UTC offset label ---------- */
+
+	function getOffsetLabel() {
+		try {
+			const options = { timeZoneName: "shortOffset" };
+			if (selectedTimezone) {
+				options.timeZone = selectedTimezone;
+			}
+			const parts = new Intl.DateTimeFormat("en-US", options).formatToParts(new Date());
+			const tzName = parts.find((p) => p.type === "timeZoneName");
+			return tzName ? tzName.value.replace("GMT", "UTC") : "";
+		} catch (e) {
+			return "";
+		}
+	}
+
+	/* ---------- clock rendering ---------- */
+
+	function updateClock() {
+		const now = new Date();
+		let parts;
+		try {
+			parts = getFormatter().formatToParts(now);
+		} catch (e) {
+			// Invalid stored timezone/locale — fall back to safe defaults
+			selectedTimezone = LOCAL_OPTION_VALUE;
+			selectedLanguage = "en-US";
+			is12hMode = false;
+			formatterCache = null;
+			try {
+				parts = getFormatter().formatToParts(now);
+			} catch (e2) {
+				return; // give up this tick; next tick retries
+			}
+		}
+
+		const find = (type) => {
+			const part = parts.find((p) => p.type === type);
+			return part ? part.value : "";
+		};
+
+		const hour = find("hour");
+		const minute = find("minute");
+		const second = find("second");
+		const dayPeriod = find("dayPeriod");
+		const dayOfWeek = find("weekday");
+		const day = find("day");
+		const month = find("month");
+		const year = find("year");
+
+		const time = `${hour}:${minute}:${second}`;
 		clock.textContent = time;
 		date.textContent = `${dayOfWeek} ${day} ${month} ${year}`;
+
+		// AM/PM chip only in 12h mode
+		if (is12hMode && dayPeriod) {
+			ampm.textContent = dayPeriod;
+			ampm.hidden = false;
+		} else {
+			ampm.hidden = true;
+		}
+
+		// Timezone offset label
+		tzOffset.textContent = getOffsetLabel();
+
+		// Seconds progress ring
+		if (ringFg) {
+			const secs = now.getSeconds() + now.getMilliseconds() / 1000;
+			ringFg.style.strokeDashoffset = String(100 - (secs / 60) * 100);
+		}
+
+		// Live tab title
+		document.title = `${time}${is12hMode && dayPeriod ? " " + dayPeriod : ""} · Time`;
+
+		// Screen-reader announcement (once per minute)
+		const minuteKey = now.getHours() * 60 + now.getMinutes();
+		if (minuteKey !== lastAnnouncedMinute) {
+			lastAnnouncedMinute = minuteKey;
+			srTime.textContent = `Time is ${hour} ${minute}`;
+		}
 	}
+
+	/* ---------- drift-free loop ---------- */
 
 	function startClock() {
 		function update() {
@@ -72,6 +223,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		update();
 	}
 
+	/* ---------- handlers ---------- */
+
 	function handleTimezoneChange(timezone) {
 		selectedTimezone = timezone;
 		saveValue("selectedTimezone", timezone);
@@ -80,53 +233,148 @@ document.addEventListener('DOMContentLoaded', () => {
 	function handleLanguageChange(language) {
 		selectedLanguage = language;
 		saveValue("selectedLanguage", language);
+		document.documentElement.lang = language;
+		formatterCache = null;
+		updateClock();
 	}
 
 	function handleFormatToggle() {
 		is12hMode = !is12hMode;
 		formatToggle.textContent = is12hMode ? "12h" : "24h";
+		formatterCache = null;
 		updateClock();
-		saveValue("use12h", is12hMode);
+		saveValue("use12h", is12hMode ? "true" : "false");
 	}
 
-	// Load stored preferences and initialize UI
-	selectedTimezone = loadStoredValue("selectedTimezone", timezones[0].timezone);
-	selectedLanguage = loadStoredValue("selectedLanguage", "en-US");
+	function applyTheme(theme) {
+		selectedTheme = theme;
+		document.documentElement.setAttribute("data-theme", theme);
+		themeDots.forEach((dot) => dot.classList.toggle("active", dot.dataset.theme === theme));
+		saveValue("theme", theme);
+	}
+
+	function toggleFullscreen() {
+		const docEl = document.documentElement;
+		try {
+			const isFullscreen = !!(document.fullscreenElement || document.webkitIsFullScreen);
+			if (!isFullscreen) {
+				if (docEl.requestFullscreen) {
+					docEl.requestFullscreen().catch(() => showToast(t("fullscreenError")));
+				} else if (docEl.webkitRequestFullscreen) {
+					docEl.webkitRequestFullscreen();
+				} else {
+					showToast(t("fullscreenError"));
+				}
+			} else {
+				if (document.exitFullscreen) {
+					document.exitFullscreen().catch(() => {});
+				} else if (document.webkitExitFullscreen) {
+					document.webkitExitFullscreen();
+				}
+			}
+		} catch (e) {
+			showToast(t("fullscreenError"));
+		}
+	}
+
+	function onFullscreenChange() {
+		const isFullscreen = !!(document.fullscreenElement || document.webkitIsFullScreen);
+		fullscreenIcon.className = isFullscreen ? "bi bi-fullscreen-exit" : "bi bi-fullscreen";
+	}
+
+	function closePanel() {
+		controlsPanel.classList.remove("open");
+		controlsMenuBtn.setAttribute("aria-expanded", "false");
+		controlsMenuIcon.className = "bi bi-sliders";
+	}
+
+	/* ---------- init from storage (validated) ---------- */
+
+	const storedTz = loadStoredValue("selectedTimezone", LOCAL_OPTION_VALUE);
+	selectedTimezone = (storedTz === LOCAL_OPTION_VALUE || isValidTimezone(storedTz)) ? storedTz : LOCAL_OPTION_VALUE;
+
+	const storedLang = loadStoredValue("selectedLanguage", "en-US");
+	selectedLanguage = isValidLocale(storedLang) ? storedLang : "en-US";
+
 	is12hMode = loadStoredValue("use12h", "false") === "true";
+
+	const storedTheme = loadStoredValue("theme", "ember");
 
 	populateSelect();
 	countrySelect.value = selectedTimezone;
 	languageSelect.value = selectedLanguage;
 	formatToggle.textContent = is12hMode ? "12h" : "24h";
+	document.documentElement.lang = selectedLanguage;
+	applyTheme(THEMES.includes(storedTheme) ? storedTheme : "ember");
 
 	startClock();
 
+	/* ---------- event listeners ---------- */
+
 	countrySelect.addEventListener("change", (e) => {
 		handleTimezoneChange(e.target.value);
+		closePanel();
 	});
 
 	languageSelect.addEventListener("change", (e) => {
 		handleLanguageChange(e.target.value);
+		closePanel();
 	});
 
 	formatToggle.addEventListener("click", () => {
 		handleFormatToggle();
+		closePanel();
 	});
 
-	fullscreenBtn.addEventListener("click", () => {
-		if (!document.fullscreenElement) {
-			document.documentElement.requestFullscreen().catch(() => {
-				alert("Tela cheia não está disponível neste navegador.");
-			});
-		} else {
-			document.exitFullscreen().catch(() => {
-				alert("Não foi possível sair da tela cheia.");
-			});
+	fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+	document.addEventListener("fullscreenchange", onFullscreenChange);
+	document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+
+	controlsMenuBtn.addEventListener("click", () => {
+		const open = controlsPanel.classList.toggle("open");
+		controlsMenuBtn.setAttribute("aria-expanded", String(open));
+		controlsMenuIcon.className = open ? "bi bi-x-lg" : "bi bi-sliders";
+	});
+
+	themeDots.forEach((dot) => {
+		dot.addEventListener("click", () => applyTheme(dot.dataset.theme));
+	});
+
+	// Keyboard shortcuts: F = fullscreen, T = 12h/24h
+	document.addEventListener("keydown", (e) => {
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.target && e.target.closest && e.target.closest("input, select, textarea")) return;
+		if (e.key === "f" || e.key === "F") {
+			e.preventDefault();
+			toggleFullscreen();
+		} else if (e.key === "t" || e.key === "T") {
+			e.preventDefault();
+			handleFormatToggle();
 		}
 	});
 
-	document.addEventListener("fullscreenchange", () => {
-		const isFullscreen = !!document.fullscreenElement;
-		fullscreenIcon.className = isFullscreen ? "bi bi-fullscreen-exit" : "bi bi-fullscreen";
+	// Sync preferences across open tabs
+	window.addEventListener("storage", (e) => {
+		if (e.key === "selectedTimezone" && e.newValue !== null) {
+			selectedTimezone = e.newValue;
+			countrySelect.value = e.newValue;
+		}
+		if (e.key === "selectedLanguage" && e.newValue) {
+			selectedLanguage = e.newValue;
+			languageSelect.value = e.newValue;
+			document.documentElement.lang = e.newValue;
+		}
+		if (e.key === "use12h") {
+			is12hMode = e.newValue === "true";
+			formatToggle.textContent = is12hMode ? "12h" : "24h";
+		}
+		if (e.key === "theme" && e.newValue) {
+			applyTheme(e.newValue);
+		}
+		formatterCache = null;
+		updateClock();
 	});
+
+	// __PART_2__
 });
