@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
 		"en-US": { fullscreenError: "Fullscreen unavailable" },
 		"pt-PT": { fullscreenError: "Ecrã cheio indisponível" },
 		"pt-BR": { fullscreenError: "Tela cheia indisponível" },
+		"es-ES": { fullscreenError: "Pantalla completa no disponible" },
+		"fr-FR": { fullscreenError: "Plein écran indisponible" },
+		"de-DE": { fullscreenError: "Vollbildmodus nicht verfügbar" },
 	};
 
 	let selectedTimezone = null;
