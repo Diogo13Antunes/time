@@ -272,6 +272,11 @@ document.addEventListener('DOMContentLoaded', () => {
 	/* ---------- Alarm ---------- */
 
 	function initAlarm() {
+		const now = new Date();
+		const nowHH = String(now.getHours()).padStart(2, "0");
+		const nowMM = String(now.getMinutes()).padStart(2, "0");
+		alarmTimeInput.min = `${nowHH}:${nowMM}`;
+
 		const storedTime = loadStoredValue("alarmTime", null);
 		const storedEnabled = loadStoredValue("alarmEnabled", "false") === "true";
 
@@ -310,11 +315,23 @@ document.addEventListener('DOMContentLoaded', () => {
 	function setAlarmTime() {
 		const val = alarmTimeInput.value;
 		if (!val) return;
+
+		const now = new Date();
+		const nowHH = String(now.getHours()).padStart(2, "0");
+		const nowMM = String(now.getMinutes()).padStart(2, "0");
+		const nowTime = `${nowHH}:${nowMM}`;
+
+		if (val <= nowTime) {
+			alarmTimeInput.value = "";
+			showToast("Escolha uma hora futura");
+			return;
+		}
+
 		alarmTime = val;
 		alarmTimeDisplay.textContent = val.substring(0, 5);
 		saveAlarm();
 		renderAlarmUI();
-		showToast(alarmTime ? "Alarme definido" : "Alarme removido");
+		showToast("Alarme definido");
 	}
 
 	function toggleAlarm() {
@@ -334,6 +351,14 @@ document.addEventListener('DOMContentLoaded', () => {
 		const nowHH = String(now.getHours()).padStart(2, "0");
 		const nowMM = String(now.getMinutes()).padStart(2, "0");
 		const nowTime = `${nowHH}:${nowMM}`;
+
+		if (nowTime > alarmTime) {
+			// Hora do alarme já passou — desativar
+			alarmEnabled = false;
+			saveAlarm();
+			renderAlarmUI();
+			return;
+		}
 
 		if (nowTime === alarmTime) {
 			triggerAlarm();
