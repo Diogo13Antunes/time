@@ -30,6 +30,14 @@ document.addEventListener('DOMContentLoaded', () => {
 	const alarmTestBtn = document.getElementById("alarm-test-btn");
 	const alarmTimeDisplay = document.getElementById("alarm-time-display");
 
+	/* ---------- Timer ---------- */
+	const tabTimerBtn = document.getElementById("tab-timer-btn");
+	const timerDisplay = document.getElementById("timer-display");
+	const timerStartBtn = document.getElementById("timer-start-btn");
+	const timerPauseBtn = document.getElementById("timer-pause-btn");
+	const timerResetBtn = document.getElementById("timer-reset-btn");
+	const timerStatus = document.getElementById("timer-status");
+
 	/* ---------- Language UI ---------- */
 	const tabClockBtn = document.getElementById("tab-clock-btn");
 	const tabAlarmBtn = document.getElementById("tab-alarm-btn");
@@ -42,61 +50,109 @@ document.addEventListener('DOMContentLoaded', () => {
 			fullscreenError: "Fullscreen unavailable",
 			tabClock: "Clock",
 			tabAlarm: "Alarm",
+			tabTimer: "Timer",
 			alarmLabel: "Set alarm",
 			alarmOff: "Off",
 			alarmOn: "On",
 			alarmToggleLabel: "Toggle alarm",
 			alarmTestLabel: "Test sound",
+			timerStart: "Start",
+			timerPause: "Pause",
+			timerReset: "Reset",
+			timerReady: "Ready",
+			timerRunning: "Running",
+			timerPaused: "Paused",
+			timerFinished: "Finished",
 		},
 		"pt-PT": {
 			fullscreenError: "Ecrã cheio indisponível",
 			tabClock: "Relógio",
 			tabAlarm: "Alarme",
+			tabTimer: "Temporizador",
 			alarmLabel: "Definir alarme",
 			alarmOff: "Desligado",
 			alarmOn: "Ligado",
 			alarmToggleLabel: "Ativar/desativar alarme",
 			alarmTestLabel: "Testar som",
+			timerStart: "Iniciar",
+			timerPause: "Pausar",
+			timerReset: "Reiniciar",
+			timerReady: "Pronto",
+			timerRunning: "A correr",
+			timerPaused: "Pausado",
+			timerFinished: "Terminado",
 		},
 		"pt-BR": {
 			fullscreenError: "Tela cheia indisponível",
 			tabClock: "Relógio",
 			tabAlarm: "Alarme",
+			tabTimer: "Temporizador",
 			alarmLabel: "Definir alarme",
 			alarmOff: "Desligado",
 			alarmOn: "Ligado",
 			alarmToggleLabel: "Ativar/desativar alarme",
 			alarmTestLabel: "Testar som",
+			timerStart: "Iniciar",
+			timerPause: "Pausar",
+			timerReset: "Reiniciar",
+			timerReady: "Pronto",
+			timerRunning: "Rodando",
+			timerPaused: "Pausado",
+			timerFinished: "Finalizado",
 		},
 		"es-ES": {
 			fullscreenError: "Pantalla completa no disponible",
 			tabClock: "Reloj",
 			tabAlarm: "Alarma",
+			tabTimer: "Temporizador",
 			alarmLabel: "Configurar alarma",
 			alarmOff: "Apagado",
 			alarmOn: "Encendido",
 			alarmToggleLabel: "Activar/desactivar alarma",
 			alarmTestLabel: "Probar sonido",
+			timerStart: "Iniciar",
+			timerPause: "Pausar",
+			timerReset: "Reiniciar",
+			timerReady: "Listo",
+			timerRunning: "Ejecutándose",
+			timerPaused: "Pausado",
+			timerFinished: "Finalizado",
 		},
 		"fr-FR": {
 			fullscreenError: "Plein écran indisponible",
 			tabClock: "Horloge",
 			tabAlarm: "Alarme",
+			tabTimer: "Minuteur",
 			alarmLabel: "Régler l'alarme",
 			alarmOff: "Éteint",
 			alarmOn: "Allumé",
 			alarmToggleLabel: "Activer/désactiver l'alarme",
 			alarmTestLabel: "Tester le son",
+			timerStart: "Démarrer",
+			timerPause: "Mettre en pause",
+			timerReset: "Réinitialiser",
+			timerReady: "Prêt",
+			timerRunning: "En cours",
+			timerPaused: "En pause",
+			timerFinished: "Terminé",
 		},
 		"de-DE": {
 			fullscreenError: "Vollbildmodus nicht verfügbar",
 			tabClock: "Uhr",
 			tabAlarm: "Wecker",
+			tabTimer: "Timer",
 			alarmLabel: "Wecker stellen",
 			alarmOff: "Aus",
 			alarmOn: "An",
 			alarmToggleLabel: "Wecker ein/aus",
 			alarmTestLabel: "Klang testen",
+			timerStart: "Start",
+			timerPause: "Pause",
+			timerReset: "Zurücksetzen",
+			timerReady: "Bereit",
+			timerRunning: "Läuft",
+			timerPaused: "Pausiert",
+			timerFinished: "Fertig",
 		},
 	};
 
@@ -176,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		if (tabClockBtn) tabClockBtn.textContent = `🕐 ${s.tabClock}`;
 		if (tabAlarmBtn) tabAlarmBtn.textContent = `⏰ ${s.tabAlarm}`;
+		if (tabTimerBtn) tabTimerBtn.textContent = `⏱️ ${s.tabTimer}`;
 		if (alarmLabel) alarmLabel.textContent = s.alarmLabel;
 
 		const toggleBtn = document.getElementById("alarm-toggle-btn");
@@ -192,6 +249,15 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 		if (alarmStatus) {
 			alarmStatus.textContent = alarmEnabled ? s.alarmOn : s.alarmOff;
+		}
+
+		if (timerStartBtn) timerStartBtn.textContent = s.timerStart;
+		if (timerPauseBtn) timerPauseBtn.textContent = s.timerPause;
+		if (timerResetBtn) timerResetBtn.textContent = s.timerReset;
+		if (timerStatus) {
+			if (timerRunning) setTimerStatus(s.timerRunning, "timer-running");
+			else if (timerTime > 0 && !timerRunning) setTimerStatus(s.timerPaused, "timer-paused");
+			else setTimerStatus(s.timerReady, "timer-ready");
 		}
 	}
 
@@ -342,6 +408,14 @@ document.addEventListener('DOMContentLoaded', () => {
 	/* ---------- Tab switching ---------- */
 
 	function switchTab(tabId) {
+		// Cancelar edição do timer ao mudar de aba
+		if (timerEditing) {
+			timerEditing = false;
+			timerDisplay.classList.remove("timer-editing");
+			timerDisplay._fieldEls = null;
+			timerDisplay.textContent = formatTimer(timerTime);
+		}
+
 		tabBtns.forEach((btn) => {
 			const isActive = btn.dataset.tab === tabId;
 			btn.classList.toggle("active", isActive);
@@ -495,6 +569,230 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	}
 
+	/* ---------- Timer state ---------- */
+
+	let timerTime = 0;
+	let timerInterval = null;
+	let timerRunning = false;
+
+	function formatTimer(seconds) {
+		const h = Math.floor(seconds / 3600);
+		const m = Math.floor((seconds % 3600) / 60);
+		const s = seconds % 60;
+		return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+	}
+
+	function updateTimerDisplay() {
+		if (timerEditing) return;
+		if (timerDisplay) timerDisplay.textContent = formatTimer(timerTime);
+	}
+
+	function setTimerStatus(text, className) {
+		if (!timerStatus) return;
+		timerStatus.textContent = text;
+		timerStatus.className = `timer-status ${className}`;
+	}
+
+	function startTimer() {
+		if (timerRunning || timerEditing) return;
+
+		if (timerTime <= 0) {
+			showToast("Define um tempo maior que zero");
+			return;
+		}
+
+		timerRunning = true;
+		if (timerStartBtn) timerStartBtn.disabled = true;
+		if (timerPauseBtn) timerPauseBtn.disabled = false;
+		setTimerStatus(t("timerRunning"), "timer-running");
+		saveTimerState();
+
+		timerInterval = setInterval(() => {
+			timerTime--;
+			updateTimerDisplay();
+			saveTimerState();
+
+			if (timerTime <= 0) {
+				clearInterval(timerInterval);
+				timerInterval = null;
+				timerRunning = false;
+				if (timerStartBtn) timerStartBtn.disabled = false;
+				if (timerPauseBtn) timerPauseBtn.disabled = true;
+				setTimerStatus(t("timerFinished"), "timer-finished");
+				triggerTimerAlarm();
+			}
+		}, 1000);
+	}
+
+	function pauseTimer() {
+		if (!timerRunning || timerEditing) return;
+
+		clearInterval(timerInterval);
+		timerInterval = null;
+		timerRunning = false;
+		if (timerStartBtn) timerStartBtn.disabled = false;
+		if (timerPauseBtn) timerPauseBtn.disabled = true;
+		setTimerStatus(t("timerPaused"), "timer-paused");
+		saveTimerState();
+	}
+
+	function resetTimer() {
+		if (timerEditing) return;
+
+		clearInterval(timerInterval);
+		timerInterval = null;
+		timerRunning = false;
+		timerTime = 0;
+		updateTimerDisplay();
+		if (timerStartBtn) timerStartBtn.disabled = false;
+		if (timerPauseBtn) timerPauseBtn.disabled = true;
+		setTimerStatus(t("timerReady"), "timer-ready");
+		saveTimerState();
+	}
+
+	function saveTimerState() {
+		saveValue("timerTime", timerTime);
+		saveValue("timerRunning", timerRunning ? "true" : "false");
+	}
+
+	function loadTimerState() {
+		const stored = loadStoredValue("timerTime", null);
+		const storedRunning = loadStoredValue("timerRunning", "false") === "true";
+
+		if (stored !== null) {
+			timerTime = parseInt(stored, 10);
+			updateTimerDisplay();
+			if (storedRunning && timerTime > 0) {
+				startTimer();
+			}
+		}
+	}
+
+	function triggerTimerAlarm() {
+		showToast("⏱️ Timer finished!");
+		playAlarmSound();
+
+		document.body.classList.add("alarm-flash");
+		setTimeout(() => document.body.classList.remove("alarm-flash"), 600);
+	}
+
+	/* ---------- Timer inline edit ---------- */
+
+	let timerEditing = false;
+	let timerEditField = 0; // 0 = hours, 1 = minutes, 2 = seconds
+
+	function getTimerFields() {
+		const h = Math.floor(timerTime / 3600) % 24;
+		const m = Math.floor((timerTime % 3600) / 60);
+		const s = timerTime % 60;
+		return [h, m, s];
+	}
+
+	function setTimerFromFields(fields) {
+		timerTime = fields[0] * 3600 + fields[1] * 60 + fields[2];
+	}
+
+	function clampField(value, max) {
+		return ((value % max) + max) % max;
+	}
+
+	function enterTimerEdit() {
+		if (timerEditing || timerRunning) return;
+		timerEditing = true;
+		timerEditField = 0;
+		timerDisplay.classList.add("timer-editing");
+
+		if (timerStartBtn) timerStartBtn.disabled = true;
+		if (timerPauseBtn) timerPauseBtn.disabled = true;
+		if (timerResetBtn) timerResetBtn.disabled = true;
+
+		renderTimerEditFields();
+	}
+
+	function renderTimerEditFields() {
+		const values = getTimerFields().map((v) => String(v).padStart(2, "0"));
+
+		if (!timerDisplay._fieldEls) {
+			timerDisplay.textContent = "";
+			const fieldEls = [];
+			values.forEach((val, idx) => {
+				const span = document.createElement("span");
+				span.className = `timer-edit-field${idx === timerEditField ? " active" : ""}`;
+				span.dataset.field = String(idx);
+				span.textContent = val;
+				span.tabIndex = 0;
+				timerDisplay.appendChild(span);
+				if (idx < 2) {
+					const sep = document.createElement("span");
+					sep.className = "timer-edit-sep";
+					sep.textContent = ":";
+					timerDisplay.appendChild(sep);
+				}
+				fieldEls.push(span);
+			});
+			timerDisplay._fieldEls = fieldEls;
+		} else {
+			timerDisplay._fieldEls.forEach((el, idx) => {
+				el.textContent = values[idx];
+				el.classList.toggle("active", idx === timerEditField);
+			});
+		}
+
+		if (timerDisplay._fieldEls[timerEditField]) {
+			timerDisplay._fieldEls[timerEditField].focus();
+		}
+	}
+
+	function handleTimerEditKeydown(e) {
+		if (!timerEditing) return;
+
+		if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+			e.preventDefault();
+			timerEditField = (timerEditField + 1) % 3;
+			renderTimerEditFields();
+		} else if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+			e.preventDefault();
+			timerEditField = (timerEditField - 1 + 3) % 3;
+			renderTimerEditFields();
+		} else if (e.key === "ArrowUp") {
+			e.preventDefault();
+			const fields = getTimerFields();
+			const max = timerEditField === 0 ? 24 : 60;
+			fields[timerEditField] = clampField(fields[timerEditField] + 1, max);
+			setTimerFromFields(fields);
+			renderTimerEditFields();
+		} else if (e.key === "ArrowDown") {
+			e.preventDefault();
+			const fields = getTimerFields();
+			const max = timerEditField === 0 ? 24 : 60;
+			fields[timerEditField] = clampField(fields[timerEditField] - 1, max);
+			setTimerFromFields(fields);
+			renderTimerEditFields();
+		} else if (e.key === "Enter") {
+			e.preventDefault();
+			exitTimerEdit(true);
+		} else if (e.key === "Escape") {
+			e.preventDefault();
+			exitTimerEdit(false);
+		}
+	}
+
+	function exitTimerEdit(confirm) {
+		timerEditing = false;
+		timerDisplay.classList.remove("timer-editing");
+		timerDisplay._fieldEls = null;
+		timerDisplay.textContent = formatTimer(timerTime);
+
+		if (timerStartBtn) timerStartBtn.disabled = timerRunning;
+		if (timerPauseBtn) timerPauseBtn.disabled = !timerRunning;
+		if (timerResetBtn) timerResetBtn.disabled = false;
+
+		if (confirm) {
+			saveTimerState();
+			showToast("Timer definido");
+		}
+	}
+
 	/* ---------- handlers ---------- */
 
 	function handleTimezoneChange(timezone) {
@@ -635,6 +933,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	startClock();
 	initAlarm();
 
+	loadTimerState();
+
 	/* ---------- event listeners ---------- */
 
 	countrySelect.addEventListener("change", (e) => {
@@ -678,6 +978,20 @@ document.addEventListener('DOMContentLoaded', () => {
 	alarmTimeInput.addEventListener("change", setAlarmTime);
 	alarmToggleBtn.addEventListener("click", toggleAlarm);
 	alarmTestBtn.addEventListener("click", playAlarmSound);
+
+	// Timer controls
+	timerDisplay.addEventListener("click", enterTimerEdit);
+	timerDisplay.addEventListener("keydown", (e) => {
+		if (timerEditing) {
+			handleTimerEditKeydown(e);
+		} else if (e.key === "Enter" || e.key === " ") {
+			e.preventDefault();
+			enterTimerEdit();
+		}
+	});
+	timerStartBtn.addEventListener("click", startTimer);
+	timerPauseBtn.addEventListener("click", pauseTimer);
+	timerResetBtn.addEventListener("click", resetTimer);
 
 	// Keyboard shortcuts: F = fullscreen, T = 12h/24h
 	document.addEventListener("keydown", (e) => {

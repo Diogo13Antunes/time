@@ -688,3 +688,121 @@ body.alarm-flash {
 		opacity: 0;
 	}
 }
+
+/* ---------- Timer ---------- */
+
+.timer-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	text-align: center;
+	animation: fadeUp 0.9s ease 0.2s both;
+}
+
+#timer-display {
+	font-family: 'Digital-7 Mono', monospace, Arial, sans-serif;
+	color: var(--accent);
+	font-size: clamp(4rem, 20vw, 12rem);
+	line-height: 1;
+	letter-spacing: 0.04em;
+	text-shadow:
+		0 0 0.5rem var(--accent-glow-1),
+		0 0 1.5rem var(--accent-glow-2);
+	cursor: pointer;
+	user-select: none;
+}
+
+#timer-display.timer-editing {
+	cursor: default;
+}
+
+#timer-display:focus-visible {
+	outline: var(--btn-focus);
+	outline-offset: 2px;
+}
+
+.timer-edit-field {
+	display: inline-block;
+	padding: 0 2px;
+}
+
+.timer-edit-field.active {
+	text-decoration: underline;
+	text-decoration-color: var(--accent);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+}
+
+.timer-edit-field:focus {
+	outline: none;
+}
+
+.timer-edit-sep {
+	margin: 0 2px;
+	pointer-events: none;
+	user-select: none;
+}
+
+.timer-controls {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+}
+
+.timer-controls button {
+	font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+	background: var(--btn-bg);
+	backdrop-filter: blur(var(--btn-blur));
+	-webkit-backdrop-filter: blur(var(--btn-blur));
+	border: 1px solid var(--btn-border);
+	color: var(--btn-color);
+	border-radius: var(--btn-radius);
+	padding: 0.5rem 1.2rem;
+	font-size: 0.85rem;
+	cursor: pointer;
+	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.timer-controls button:hover {
+	background: var(--btn-hover-bg);
+	border-color: var(--btn-hover-border);
+	box-shadow: var(--btn-hover-shadow);
+	transform: translateY(-1px);
+}
+
+.timer-controls button:active {
+	transform: translateY(0) scale(var(--btn-active-scale));
+}
+
+.timer-controls button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.timer-status {
+	font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+	font-size: 0.85rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	margin-top: 0.5rem;
+}
+
+.timer-status.timer-ready {
+	color: rgba(245, 245, 245, 0.4);
+}
+
+.timer-status.timer-running {
+	color: var(--accent);
+	text-shadow: 0 0 1rem var(--accent-glow-1);
+}
+
+.timer-status.timer-paused {
+	color: rgba(245, 245, 245, 0.6);
+}
+
+.timer-status.timer-finished {
+	color: #22d3ee;
+	text-shadow: 0 0 1rem rgba(34, 211, 238, 0.5);
+}
