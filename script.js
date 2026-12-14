@@ -30,15 +30,74 @@ document.addEventListener('DOMContentLoaded', () => {
 	const alarmTestBtn = document.getElementById("alarm-test-btn");
 	const alarmTimeDisplay = document.getElementById("alarm-time-display");
 
+	/* ---------- Language UI ---------- */
+	const tabClockBtn = document.getElementById("tab-clock-btn");
+	const tabAlarmBtn = document.getElementById("tab-alarm-btn");
+	const alarmLabel = document.getElementById("alarm-label");
+
 	const LOCAL_OPTION_VALUE = "";
 	const THEMES = ["ember", "cyan", "amber", "green"];
 	const STRINGS = {
-		"en-US": { fullscreenError: "Fullscreen unavailable" },
-		"pt-PT": { fullscreenError: "Ecrã cheio indisponível" },
-		"pt-BR": { fullscreenError: "Tela cheia indisponível" },
-		"es-ES": { fullscreenError: "Pantalla completa no disponible" },
-		"fr-FR": { fullscreenError: "Plein écran indisponible" },
-		"de-DE": { fullscreenError: "Vollbildmodus nicht verfügbar" },
+		"en-US": {
+			fullscreenError: "Fullscreen unavailable",
+			tabClock: "Clock",
+			tabAlarm: "Alarm",
+			alarmLabel: "Set alarm",
+			alarmOff: "Off",
+			alarmOn: "On",
+			alarmToggleLabel: "Toggle alarm",
+			alarmTestLabel: "Test sound",
+		},
+		"pt-PT": {
+			fullscreenError: "Ecrã cheio indisponível",
+			tabClock: "Relógio",
+			tabAlarm: "Alarme",
+			alarmLabel: "Definir alarme",
+			alarmOff: "Desligado",
+			alarmOn: "Ligado",
+			alarmToggleLabel: "Ativar/desativar alarme",
+			alarmTestLabel: "Testar som",
+		},
+		"pt-BR": {
+			fullscreenError: "Tela cheia indisponível",
+			tabClock: "Relógio",
+			tabAlarm: "Alarme",
+			alarmLabel: "Definir alarme",
+			alarmOff: "Desligado",
+			alarmOn: "Ligado",
+			alarmToggleLabel: "Ativar/desativar alarme",
+			alarmTestLabel: "Testar som",
+		},
+		"es-ES": {
+			fullscreenError: "Pantalla completa no disponible",
+			tabClock: "Reloj",
+			tabAlarm: "Alarma",
+			alarmLabel: "Configurar alarma",
+			alarmOff: "Apagado",
+			alarmOn: "Encendido",
+			alarmToggleLabel: "Activar/desactivar alarma",
+			alarmTestLabel: "Probar sonido",
+		},
+		"fr-FR": {
+			fullscreenError: "Plein écran indisponible",
+			tabClock: "Horloge",
+			tabAlarm: "Alarme",
+			alarmLabel: "Régler l'alarme",
+			alarmOff: "Éteint",
+			alarmOn: "Allumé",
+			alarmToggleLabel: "Activer/désactiver l'alarme",
+			alarmTestLabel: "Tester le son",
+		},
+		"de-DE": {
+			fullscreenError: "Vollbildmodus nicht verfügbar",
+			tabClock: "Uhr",
+			tabAlarm: "Wecker",
+			alarmLabel: "Wecker stellen",
+			alarmOff: "Aus",
+			alarmOn: "An",
+			alarmToggleLabel: "Wecker ein/aus",
+			alarmTestLabel: "Klang testen",
+		},
 	};
 
 	let selectedTimezone = null;
@@ -108,6 +167,32 @@ document.addEventListener('DOMContentLoaded', () => {
 		toast.classList.add("show");
 		clearTimeout(toastTimer);
 		toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+	}
+
+	/* ---------- language UI ---------- */
+
+	function updateLanguageUI() {
+		const s = STRINGS[selectedLanguage] || STRINGS["en-US"];
+
+		if (tabClockBtn) tabClockBtn.textContent = `🕐 ${s.tabClock}`;
+		if (tabAlarmBtn) tabAlarmBtn.textContent = `⏰ ${s.tabAlarm}`;
+		if (alarmLabel) alarmLabel.textContent = s.alarmLabel;
+
+		const toggleBtn = document.getElementById("alarm-toggle-btn");
+		const testBtn = document.getElementById("alarm-test-btn");
+		const alarmStatus = document.getElementById("alarm-status");
+
+		if (toggleBtn) {
+			toggleBtn.setAttribute("aria-label", s.alarmToggleLabel);
+			toggleBtn.setAttribute("title", alarmEnabled ? s.alarmOn : s.alarmOff);
+		}
+		if (testBtn) {
+			testBtn.setAttribute("aria-label", s.alarmTestLabel);
+			testBtn.setAttribute("title", s.alarmTestLabel);
+		}
+		if (alarmStatus) {
+			alarmStatus.textContent = alarmEnabled ? s.alarmOn : s.alarmOff;
+		}
 	}
 
 	/* ---------- populate selects ---------- */
@@ -423,6 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		document.documentElement.lang = language;
 		formatterCache = null;
 		updateClock();
+		updateLanguageUI();
 	}
 
 	function handleFormatToggle() {
@@ -616,6 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			selectedLanguage = e.newValue;
 			languageSelect.value = e.newValue;
 			document.documentElement.lang = e.newValue;
+			updateLanguageUI();
 		}
 		if (e.key === "use12h") {
 			is12hMode = e.newValue === "true";
