@@ -18,6 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
 	const themePicker = document.getElementById("theme-color-picker");
 	const themePickerLabel = themePicker.closest(".theme-picker");
 
+	/* ---------- Tabs ---------- */
+	const tabBtns = document.querySelectorAll(".tab-btn");
+	const tabPanels = document.querySelectorAll(".tab-panel");
+
+	/* ---------- Alarm ---------- */
+	const alarmTimeInput = document.getElementById("alarm-time-input");
+	const alarmToggleBtn = document.getElementById("alarm-toggle-btn");
+	const alarmIcon = document.getElementById("alarm-icon");
+	const alarmStatus = document.getElementById("alarm-status");
+	const alarmTestBtn = document.getElementById("alarm-test-btn");
+	const alarmTimeDisplay = document.getElementById("alarm-time-display");
+
 	const LOCAL_OPTION_VALUE = "";
 	const THEMES = ["ember", "cyan", "amber", "green"];
 	const STRINGS = {
@@ -38,6 +50,11 @@ document.addEventListener('DOMContentLoaded', () => {
 	let lastAnnouncedMinute = -1;
 	let lastAnnouncedDay = "";
 	let toastTimer = null;
+
+	/* ---------- Alarm state ---------- */
+	let alarmTime = null;
+	let alarmEnabled = false;
+	let alarmAudioCtx = null;
 
 	/* ---------- storage helpers ---------- */
 
@@ -228,12 +245,144 @@ document.addEventListener('DOMContentLoaded', () => {
 	function startClock() {
 		function update() {
 			updateClock();
+			checkAlarm();
 			// Align next tick to the next full second to avoid drift
 			const now = new Date();
 			const delay = 1000 - now.getMilliseconds();
 			setTimeout(update, delay);
 		}
 		update();
+	}
+
+	/* ---------- Tab switching ---------- */
+
+	function switchTab(tabId) {
+		tabBtns.forEach((btn) => {
+			const isActive = btn.dataset.tab === tabId;
+			btn.classList.toggle("active", isActive);
+			btn.setAttribute("aria-pressed", String(isActive));
+		});
+		tabPanels.forEach((panel) => {
+			const isActive = panel.id === `tab-${tabId}`;
+			panel.classList.toggle("active", isActive);
+			panel.setAttribute("aria-hidden", String(!isActive));
+		});
+	}
+
+	/* ---------- Alarm ---------- */
+
+	function initAlarm() {
+		const storedTime = loadStoredValue("alarmTime", null);
+		const storedEnabled = loadStoredValue("alarmEnabled", "false") === "true";
+
+		if (storedTime) {
+			alarmTime = storedTime;
+			alarmTimeInput.value = storedTime;
+			alarmTimeDisplay.textContent = storedTime.substring(0, 5);
+		}
+		alarmEnabled = storedEnabled;
+		renderAlarmUI();
+	}
+
+	function saveAlarm() {
+		saveValue("alarmTime", alarmTime);
+		saveValue("alarmEnabled", alarmEnabled ? "true" : "false");
+	}
+
+	function renderAlarmUI() {
+		alarmToggleBtn.setAttribute("aria-pressed", String(alarmEnabled));
+		alarmToggleBtn.setAttribute("title", alarmEnabled ? "Alarme ligado" : "Alarme desligado");
+		alarmIcon.className = alarmEnabled ? "bi bi-alarm-fill" : "bi bi-alarm";
+		alarmStatus.textContent = alarmEnabled ? "Ligado" : "Desligado";
+		alarmStatus.className = `alarm-status ${alarmEnabled ? "alarm-active" : "alarm-inactive"}`;
+
+		if (alarmEnabled && alarmTime) {
+			alarmToggleBtn.style.background = `var(--accent-faint)`;
+			alarmToggleBtn.style.borderColor = `var(--accent-soft)`;
+			alarmToggleBtn.style.boxShadow = `0 0 1.2rem var(--accent-faint)`;
+		} else {
+			alarmToggleBtn.style.background = "";
+			alarmToggleBtn.style.borderColor = "";
+			alarmToggleBtn.style.boxShadow = "";
+		}
+	}
+
+	function setAlarmTime() {
+		const val = alarmTimeInput.value;
+		if (!val) return;
+		alarmTime = val;
+		alarmTimeDisplay.textContent = val.substring(0, 5);
+		saveAlarm();
+		renderAlarmUI();
+		showToast(alarmTime ? "Alarme definido" : "Alarme removido");
+	}
+
+	function toggleAlarm() {
+		alarmEnabled = !alarmEnabled;
+		if (!alarmEnabled) {
+			stopAlarmSound();
+		}
+		saveAlarm();
+		renderAlarmUI();
+		showToast(alarmEnabled ? "Alarme ativado" : "Alarme desativado");
+	}
+
+	function checkAlarm() {
+		if (!alarmEnabled || !alarmTime) return;
+
+		const now = new Date();
+		const nowHH = String(now.getHours()).padStart(2, "0");
+		const nowMM = String(now.getMinutes()).padStart(2, "0");
+		const nowTime = `${nowHH}:${nowMM}`;
+
+		if (nowTime === alarmTime) {
+			triggerAlarm();
+			// Desativar após disparar para não tocar repetidamente no mesmo minuto
+			alarmEnabled = false;
+			saveAlarm();
+			renderAlarmUI();
+		}
+	}
+
+	function triggerAlarm() {
+		showToast("⏰ Alarme!");
+		playAlarmSound();
+
+		// Visual flash on document
+		document.body.classList.add("alarm-flash");
+		setTimeout(() => document.body.classList.remove("alarm-flash"), 600);
+	}
+
+	function playAlarmSound() {
+		try {
+			alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+			const now = alarmAudioCtx.currentTime;
+			const beep = (freq, time, duration) => {
+				const osc = alarmAudioCtx.createOscillator();
+				const gain = alarmAudioCtx.createGain();
+				osc.type = "square";
+				osc.frequency.value = freq;
+				gain.gain.setValueAtTime(0.1, time);
+				gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+				osc.connect(gain);
+				gain.connect(alarmAudioCtx.destination);
+				osc.start(time);
+				osc.stop(time + duration);
+			};
+			// Triple beep pattern
+			beep(880, now, 0.2);
+			beep(880, now + 0.3, 0.2);
+			beep(1046, now + 0.6, 0.4);
+		} catch (e) {
+			// Audio context not allowed — silent fail
+		}
+	}
+
+	function stopAlarmSound() {
+		if (alarmAudioCtx) {
+			try { alarmAudioCtx.close(); } catch (e) {}
+			alarmAudioCtx = null;
+		}
 	}
 
 	/* ---------- handlers ---------- */
@@ -373,6 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 
 	startClock();
+	initAlarm();
 
 	/* ---------- event listeners ---------- */
 
@@ -407,6 +557,16 @@ document.addEventListener('DOMContentLoaded', () => {
 	});
 
 	themePicker.addEventListener("input", (e) => applyCustomColor(e.target.value));
+
+	// Tab switching
+	tabBtns.forEach((btn) => {
+		btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+	});
+
+	// Alarm controls
+	alarmTimeInput.addEventListener("change", setAlarmTime);
+	alarmToggleBtn.addEventListener("click", toggleAlarm);
+	alarmTestBtn.addEventListener("click", playAlarmSound);
 
 	// Keyboard shortcuts: F = fullscreen, T = 12h/24h
 	document.addEventListener("keydown", (e) => {

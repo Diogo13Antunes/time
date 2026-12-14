@@ -12,6 +12,8 @@ You can also **select a country/timezone** from a dropdown to see the local time
 * **Dark mode design** with a striking black background and glowing digital font.
 * **Fullscreen toggle** button for immersive viewing.
 * **Responsive layout** — the clock and date scale dynamically to fit various screen sizes.
+* **Tabbed interface** — switch between Clock and Alarm sections.
+* **Alarm / timer** — set a time, get a sound and visual alert when it triggers.
 * **Custom colour picker** — choose any accent colour; text contrast is adjusted automatically for readability.
 * **Offline support** — service worker caches assets so the clock works without internet.
 * **Installable PWA** — add the clock to your home screen via `manifest.json`.
