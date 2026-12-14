@@ -8,6 +8,16 @@
 	--accent-glow-3: rgba(180, 0, 0, 0.25);
 	--ember-bg: rgba(120, 10, 10, 0.32);
 	--accent-text: #f5f5f5;
+	--btn-bg: rgba(255, 255, 255, 0.055);
+	--btn-border: rgba(255, 255, 255, 0.12);
+	--btn-blur: 14px;
+	--btn-color: #f5f5f5;
+	--btn-hover-bg: var(--accent-faint);
+	--btn-hover-border: var(--accent-soft);
+	--btn-hover-shadow: 0 0 1.2rem var(--accent-faint);
+	--btn-active-scale: 0.94;
+	--btn-focus: 2px solid var(--accent);
+	--btn-radius: 999px;
 }
 
 [data-theme="cyan"] {
@@ -140,18 +150,21 @@ body::after {
 
 /* ---------- Glass controls ---------- */
 
+.btn-base,
+.icon-btn,
+.tab-btn,
 #country-select,
 #language-select,
 #format-toggle,
 #fullscreen-btn,
 #controls-menu-btn {
 	font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-	background: rgba(255, 255, 255, 0.055);
-	backdrop-filter: blur(14px);
-	-webkit-backdrop-filter: blur(14px);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	color: #f5f5f5;
-	border-radius: 999px;
+	background: var(--btn-bg);
+	backdrop-filter: blur(var(--btn-blur));
+	-webkit-backdrop-filter: blur(var(--btn-blur));
+	border: 1px solid var(--btn-border);
+	color: var(--btn-color);
+	border-radius: var(--btn-radius);
 	cursor: pointer;
 	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -198,37 +211,34 @@ body::after {
 	font-size: 1.15rem;
 	padding: 0;
 	line-height: 1;
+	border-radius: 50%;
 }
 
 #controls-menu-btn {
 	display: none;
 }
 
-#country-select:hover,
-#language-select:hover,
-#format-toggle:hover,
-#fullscreen-btn:hover,
-#controls-menu-btn:hover {
-	background: var(--accent-faint);
-	border-color: var(--accent-soft);
-	box-shadow: 0 0 1.2rem var(--accent-faint);
+.btn-base:hover,
+.icon-btn:hover,
+.tab-btn:hover {
+	background: var(--btn-hover-bg);
+	border-color: var(--btn-hover-border);
+	box-shadow: var(--btn-hover-shadow);
 	transform: translateY(-1px);
 }
 
-#country-select:focus-visible,
-#language-select:focus-visible,
-#format-toggle:focus-visible,
-#fullscreen-btn:focus-visible,
-#controls-menu-btn:focus-visible,
+.btn-base:focus-visible,
+.icon-btn:focus-visible,
+.tab-btn:focus-visible,
 .theme-dot:focus-visible {
-	outline: 2px solid var(--accent);
+	outline: var(--btn-focus);
 	outline-offset: 2px;
 }
 
-#format-toggle:active,
-#fullscreen-btn:active,
-#controls-menu-btn:active {
-	transform: translateY(0) scale(0.94);
+.btn-base:active,
+.icon-btn:active,
+.tab-btn:active {
+	transform: translateY(0) scale(var(--btn-active-scale));
 }
 
 /* ---------- Theme dots ---------- */
@@ -239,11 +249,11 @@ body::after {
 	align-items: center;
 	padding: 0 0.35rem;
 	height: 2.6rem;
-	background: rgba(255, 255, 255, 0.055);
-	backdrop-filter: blur(14px);
-	-webkit-backdrop-filter: blur(14px);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	border-radius: 999px;
+	background: var(--btn-bg);
+	backdrop-filter: blur(var(--btn-blur));
+	-webkit-backdrop-filter: blur(var(--btn-blur));
+	border: 1px solid var(--btn-border);
+	border-radius: var(--btn-radius);
 }
 
 .theme-dot {
@@ -465,35 +475,18 @@ body::after {
 }
 
 .tab-btn {
-	background: rgba(255, 255, 255, 0.055);
-	backdrop-filter: blur(14px);
-	-webkit-backdrop-filter: blur(14px);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	color: rgba(245, 245, 245, 0.6);
-	padding: 0.6rem 1.2rem;
-	border-radius: 999px;
 	font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 	font-size: 0.85rem;
+	padding: 0.6rem 1.2rem;
 	cursor: pointer;
-	transition: all 0.25s ease;
-}
-
-.tab-btn:hover {
-	background: var(--accent-faint);
-	border-color: var(--accent-soft);
-	color: var(--accent);
+	color: rgba(245, 245, 245, 0.6);
 }
 
 .tab-btn.active {
 	background: var(--accent);
 	color: #050505;
 	border-color: var(--accent);
-	box-shadow: 0 0 1.2rem var(--accent-faint);
-}
-
-.tab-btn:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
+	box-shadow: var(--btn-hover-shadow);
 }
 
 #tab-container {
