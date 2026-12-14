@@ -9,9 +9,13 @@ You can also **select a country/timezone** from a dropdown to see the local time
 * **Real-time digital clock** showing hours, minutes, and seconds with smooth 1-second updates.
 * **Date display** showing the weekday, day, month, and year below the time.
 * **Timezone selector** with country flags for easy recognition and quick switching.
-* **Dark mode design** with a striking black background and glowing red digital font.
+* **Dark mode design** with a striking black background and glowing digital font.
 * **Fullscreen toggle** button for immersive viewing.
 * **Responsive layout** — the clock and date scale dynamically to fit various screen sizes.
+* **Custom colour picker** — choose any accent colour; text contrast is adjusted automatically for readability.
+* **Offline support** — service worker caches assets so the clock works without internet.
+* **Installable PWA** — add the clock to your home screen via `manifest.json`.
+* **Screen-reader announcements** — time announced every minute and date announced at day change.
 
 ## Built with
 

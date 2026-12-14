@@ -7,6 +7,7 @@
 	--accent-glow-2: rgba(255, 0, 0, 0.35);
 	--accent-glow-3: rgba(180, 0, 0, 0.25);
 	--ember-bg: rgba(120, 10, 10, 0.32);
+	--accent-text: #f5f5f5;
 }
 
 [data-theme="cyan"] {
@@ -363,6 +364,13 @@ body::after {
 	animation: fadeUp 0.9s ease 0.25s both;
 }
 
+/* Ensure legible text colour on custom themes */
+[data-theme="custom"] #clock,
+[data-theme="custom"] #date {
+	color: var(--accent-text);
+	text-shadow: 0 0 1rem var(--accent-faint);
+}
+
 /* ---------- Meta row: seconds ring + offset + sr-only ---------- */
 
 #meta-row {
@@ -519,5 +527,22 @@ body::after {
 	#country-select,
 	#language-select {
 		max-width: 60vw;
+	}
+}
+
+/* Reduce heavy visual effects on small screens / low-end devices */
+@media (max-width: 560px), (prefers-reduced-motion: reduce) {
+	#clock {
+		text-shadow:
+			0 0 0.5rem var(--accent-glow-1),
+			0 0 1rem var(--accent-glow-2);
+	}
+
+	.ambient-glow {
+		display: none;
+	}
+
+	body::after {
+		opacity: 0;
 	}
 }

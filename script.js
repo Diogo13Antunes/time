@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	let formatterCache = null;
 	let formatterKey = "";
 	let lastAnnouncedMinute = -1;
+	let lastAnnouncedDay = "";
 	let toastTimer = null;
 
 	/* ---------- storage helpers ---------- */
@@ -210,6 +211,13 @@ document.addEventListener('DOMContentLoaded', () => {
 			lastAnnouncedMinute = minuteKey;
 			srTime.textContent = `Time is ${hour} ${minute}`;
 		}
+
+		// Screen-reader announcement on day change
+		const dayKey = `${now.getDate()}-${now.getMonth()}-${now.getFullYear()}`;
+		if (dayKey !== lastAnnouncedDay) {
+			lastAnnouncedDay = dayKey;
+			srTime.textContent = `${dayOfWeek}, ${day} ${month} ${year}. Time is ${hour} ${minute}`;
+		}
 	}
 
 	/* ---------- drift-free loop ---------- */
@@ -260,6 +268,14 @@ document.addEventListener('DOMContentLoaded', () => {
 		return typeof hex === "string" && /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex);
 	}
 
+	/* ---------- contrast helper (a11y) ---------- */
+
+	function getContrastColor(hex) {
+		const [r, g, b] = hexToRgb(hex);
+		const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+		return luminance > 0.5 ? "#050505" : "#f5f5f5";
+	}
+
 	function applyCustomColor(hex) {
 		if (!isValidHex(hex)) return;
 		const [r, g, b] = hexToRgb(hex);
@@ -272,6 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		root.style.setProperty("--accent-glow-2", `rgba(${r}, ${g}, ${b}, 0.35)`);
 		root.style.setProperty("--accent-glow-3", `rgba(${r}, ${g}, ${b}, 0.25)`);
 		root.style.setProperty("--ember-bg", `rgba(${r}, ${g}, ${b}, 0.28)`);
+		root.style.setProperty("--accent-text", getContrastColor(hex));
 		themeDots.forEach((dot) => dot.classList.remove("active"));
 		themePickerLabel.classList.add("active");
 		themePicker.value = hex;
@@ -284,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		const root = document.documentElement;
 		if (theme !== "custom") {
 			CUSTOM_VARS.forEach((v) => root.style.removeProperty(v));
+			root.style.removeProperty("--accent-text");
 			themePickerLabel.classList.remove("active");
 		}
 		selectedTheme = theme;
@@ -430,6 +448,4 @@ document.addEventListener('DOMContentLoaded', () => {
 		formatterCache = null;
 		updateClock();
 	});
-
-	// __PART_2__
 });
