@@ -14,7 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
 	const controlsPanel = document.getElementById("controls-panel");
 	const controlsMenuIcon = document.getElementById("controls-menu-icon");
 	const toast = document.getElementById("toast");
-	const themeDots = document.querySelectorAll(".theme-dot");
+	const themeDots = document.querySelectorAll(".theme-dot[data-theme]");
+	const themePicker = document.getElementById("theme-color-picker");
+	const themePickerLabel = themePicker.closest(".theme-picker");
 
 	const LOCAL_OPTION_VALUE = "";
 	const THEMES = ["ember", "cyan", "amber", "green"];
@@ -246,9 +248,46 @@ document.addEventListener('DOMContentLoaded', () => {
 		saveValue("use12h", is12hMode ? "true" : "false");
 	}
 
+	const CUSTOM_VARS = ["--accent", "--accent-soft", "--accent-faint", "--accent-glow-1", "--accent-glow-2", "--accent-glow-3", "--ember-bg"];
+
+	function hexToRgb(hex) {
+		const clean = hex.replace("#", "");
+		const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+		return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+	}
+
+	function isValidHex(hex) {
+		return typeof hex === "string" && /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex);
+	}
+
+	function applyCustomColor(hex) {
+		if (!isValidHex(hex)) return;
+		const [r, g, b] = hexToRgb(hex);
+		const root = document.documentElement;
+		root.setAttribute("data-theme", "custom");
+		root.style.setProperty("--accent", hex);
+		root.style.setProperty("--accent-soft", `rgba(${r}, ${g}, ${b}, 0.5)`);
+		root.style.setProperty("--accent-faint", `rgba(${r}, ${g}, ${b}, 0.16)`);
+		root.style.setProperty("--accent-glow-1", `rgba(${r}, ${g}, ${b}, 0.5)`);
+		root.style.setProperty("--accent-glow-2", `rgba(${r}, ${g}, ${b}, 0.35)`);
+		root.style.setProperty("--accent-glow-3", `rgba(${r}, ${g}, ${b}, 0.25)`);
+		root.style.setProperty("--ember-bg", `rgba(${r}, ${g}, ${b}, 0.28)`);
+		themeDots.forEach((dot) => dot.classList.remove("active"));
+		themePickerLabel.classList.add("active");
+		themePicker.value = hex;
+		selectedTheme = "custom";
+		saveValue("theme", "custom");
+		saveValue("customColor", hex);
+	}
+
 	function applyTheme(theme) {
+		const root = document.documentElement;
+		if (theme !== "custom") {
+			CUSTOM_VARS.forEach((v) => root.style.removeProperty(v));
+			themePickerLabel.classList.remove("active");
+		}
 		selectedTheme = theme;
-		document.documentElement.setAttribute("data-theme", theme);
+		root.setAttribute("data-theme", theme);
 		themeDots.forEach((dot) => dot.classList.toggle("active", dot.dataset.theme === theme));
 		saveValue("theme", theme);
 	}
@@ -299,13 +338,18 @@ document.addEventListener('DOMContentLoaded', () => {
 	is12hMode = loadStoredValue("use12h", "false") === "true";
 
 	const storedTheme = loadStoredValue("theme", "ember");
+	const storedColor = loadStoredValue("customColor", "");
 
 	populateSelect();
 	countrySelect.value = selectedTimezone;
 	languageSelect.value = selectedLanguage;
 	formatToggle.textContent = is12hMode ? "12h" : "24h";
 	document.documentElement.lang = selectedLanguage;
-	applyTheme(THEMES.includes(storedTheme) ? storedTheme : "ember");
+	if (storedTheme === "custom" && isValidHex(storedColor)) {
+		applyCustomColor(storedColor);
+	} else {
+		applyTheme(THEMES.includes(storedTheme) ? storedTheme : "ember");
+	}
 
 	startClock();
 
@@ -341,6 +385,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		dot.addEventListener("click", () => applyTheme(dot.dataset.theme));
 	});
 
+	themePicker.addEventListener("input", (e) => applyCustomColor(e.target.value));
+
 	// Keyboard shortcuts: F = fullscreen, T = 12h/24h
 	document.addEventListener("keydown", (e) => {
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -370,7 +416,16 @@ document.addEventListener('DOMContentLoaded', () => {
 			formatToggle.textContent = is12hMode ? "12h" : "24h";
 		}
 		if (e.key === "theme" && e.newValue) {
-			applyTheme(e.newValue);
+			if (e.newValue === "custom") {
+				const color = loadStoredValue("customColor", "");
+				if (isValidHex(color)) {
+					applyCustomColor(color);
+				} else {
+					applyTheme("ember");
+				}
+			} else {
+				applyTheme(e.newValue);
+			}
 		}
 		formatterCache = null;
 		updateClock();

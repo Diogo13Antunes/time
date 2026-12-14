@@ -83,7 +83,7 @@ The clock supports the following countries and timezones:
 | Israel               | Asia/Jerusalem                  | 🇮🇱    |
 | Jordan               | Asia/Amman                      | 🇯🇴    |
 | Lebanon              | Asia/Beirut                     | 🇱🇧    |
-| Ukraine              | Europe/Kiev                     | 🇺🇦    |
+| Ukraine              | Europe/Kyiv                     | 🇺🇦    |
 | Belarus              | Europe/Minsk                    | 🇧🇾    |
 | Kazakhstan           | Asia/Almaty                     | 🇰🇿    |
 | Uzbekistan           | Asia/Tashkent                   | 🇺🇿    |
