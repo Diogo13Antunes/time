@@ -23,7 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
 	const tabPanels = document.querySelectorAll(".tab-panel");
 
 	/* ---------- Alarm ---------- */
-	const alarmTimeInput = document.getElementById("alarm-time-input");
 	const alarmToggleBtn = document.getElementById("alarm-toggle-btn");
 	const alarmIcon = document.getElementById("alarm-icon");
 	const alarmStatus = document.getElementById("alarm-status");
@@ -408,12 +407,20 @@ document.addEventListener('DOMContentLoaded', () => {
 	/* ---------- Tab switching ---------- */
 
 	function switchTab(tabId) {
-		// Cancelar edição do timer ao mudar de aba
+		// Cancelar edição do timer e alarme ao mudar de aba
 		if (timerEditing) {
 			timerEditing = false;
 			timerDisplay.classList.remove("timer-editing");
 			timerDisplay._fieldEls = null;
 			timerDisplay.textContent = formatTimer(timerTime);
+		}
+		if (alarmEditing) {
+			alarmEditing = false;
+			alarmTimeDisplay.classList.remove("timer-editing");
+			alarmTimeDisplay._fieldEls = null;
+			alarmTimeDisplay.textContent = formatAlarmDisplay(alarmTime);
+			if (alarmToggleBtn) alarmToggleBtn.disabled = false;
+			if (alarmTestBtn) alarmTestBtn.disabled = false;
 		}
 
 		tabBtns.forEach((btn) => {
@@ -431,18 +438,12 @@ document.addEventListener('DOMContentLoaded', () => {
 	/* ---------- Alarm ---------- */
 
 	function initAlarm() {
-		const now = new Date();
-		const nowHH = String(now.getHours()).padStart(2, "0");
-		const nowMM = String(now.getMinutes()).padStart(2, "0");
-		alarmTimeInput.min = `${nowHH}:${nowMM}`;
-
 		const storedTime = loadStoredValue("alarmTime", null);
 		const storedEnabled = loadStoredValue("alarmEnabled", "false") === "true";
 
 		if (storedTime) {
 			alarmTime = storedTime;
-			alarmTimeInput.value = storedTime;
-			alarmTimeDisplay.textContent = storedTime.substring(0, 5);
+			alarmTimeDisplay.textContent = formatAlarmDisplay(storedTime);
 		}
 		alarmEnabled = storedEnabled;
 		renderAlarmUI();
@@ -470,29 +471,6 @@ document.addEventListener('DOMContentLoaded', () => {
 			alarmToggleBtn.style.boxShadow = "";
 		}
 	}
-
-	function setAlarmTime() {
-		const val = alarmTimeInput.value;
-		if (!val) return;
-
-		const now = new Date();
-		const nowHH = String(now.getHours()).padStart(2, "0");
-		const nowMM = String(now.getMinutes()).padStart(2, "0");
-		const nowTime = `${nowHH}:${nowMM}`;
-
-		if (val <= nowTime) {
-			alarmTimeInput.value = "";
-			showToast("Escolha uma hora futura");
-			return;
-		}
-
-		alarmTime = val;
-		alarmTimeDisplay.textContent = val.substring(0, 5);
-		saveAlarm();
-		renderAlarmUI();
-		showToast("Alarme definido");
-	}
-
 	function toggleAlarm() {
 		alarmEnabled = !alarmEnabled;
 		if (!alarmEnabled) {
@@ -793,6 +771,177 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	}
 
+	/* ---------- Alarm inline edit ---------- */
+
+	let alarmEditing = false;
+	let alarmEditField = 0; // 0 = hours, 1 = minutes, 2 = period (12h only)
+
+	function getAlarmFields() {
+		if (!alarmTime) return is12hMode ? [12, 0, "AM"] : [0, 0];
+		const parts = alarmTime.split(":");
+		const h24 = parseInt(parts[0], 10);
+		const m = parseInt(parts[1], 10);
+
+		if (is12hMode) {
+			let h12 = h24 % 12;
+			if (h12 === 0) h12 = 12;
+			const period = h24 < 12 ? "AM" : "PM";
+			return [h12, m, period];
+		}
+		return [h24, m];
+	}
+
+	function formatAlarmDisplay(time24h) {
+		if (!time24h) return "--:--";
+		const parts = time24h.split(":");
+		const h24 = parseInt(parts[0], 10);
+		const m = parseInt(parts[1], 10);
+
+		if (is12hMode) {
+			let h12 = h24 % 12;
+			if (h12 === 0) h12 = 12;
+			const period = h24 < 12 ? "AM" : "PM";
+			return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${period}`;
+		}
+		return `${String(h24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+	}
+
+	function setAlarmFromFields(fields) {
+		if (is12hMode) {
+			const h = fields[0];
+			const m = fields[1];
+			const period = fields[2];
+			let h24 = h === 12 ? (period === "PM" ? 12 : 0) : (period === "PM" ? h + 12 : h);
+			alarmTime = `${String(h24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+		} else {
+			alarmTime = `${String(fields[0]).padStart(2, "0")}:${String(fields[1]).padStart(2, "0")}`;
+		}
+	}
+
+	function clampAlarmField(value, max) {
+		return ((value % max) + max) % max;
+	}
+
+	function enterAlarmEdit() {
+		if (alarmEditing) return;
+		alarmEditing = true;
+		alarmEditField = 0;
+		alarmTimeDisplay.classList.add("timer-editing");
+
+		if (alarmToggleBtn) alarmToggleBtn.disabled = true;
+		if (alarmTestBtn) alarmTestBtn.disabled = true;
+
+		renderAlarmEditFields();
+	}
+
+	function renderAlarmEditFields() {
+		const values = getAlarmFields();
+		const fieldCount = is12hMode ? 3 : 2;
+
+		if (!alarmTimeDisplay._fieldEls || alarmTimeDisplay._fieldEls.length !== fieldCount) {
+			alarmTimeDisplay.textContent = "";
+			alarmTimeDisplay._fieldEls = [];
+			values.forEach((val, idx) => {
+				const span = document.createElement("span");
+				span.className = `alarm-edit-field${idx === alarmEditField ? " active" : ""}`;
+				span.dataset.field = String(idx);
+				// Campos de horas (0) e minutos (1) sempre com dois dígitos
+				span.textContent = idx < 2 ? String(val).padStart(2, "0") : val;
+				span.tabIndex = 0;
+				alarmTimeDisplay.appendChild(span);
+				if (idx < fieldCount - 1) {
+					const sep = document.createElement("span");
+					sep.className = "alarm-edit-sep";
+					sep.textContent = idx === 1 && is12hMode ? " " : ":";
+					alarmTimeDisplay.appendChild(sep);
+				}
+				alarmTimeDisplay._fieldEls.push(span);
+			});
+		} else {
+			alarmTimeDisplay._fieldEls.forEach((el, idx) => {
+				el.textContent = idx < 2 ? String(values[idx]).padStart(2, "0") : values[idx];
+				el.classList.toggle("active", idx === alarmEditField);
+			});
+		}
+
+		if (alarmTimeDisplay._fieldEls[alarmEditField]) {
+			alarmTimeDisplay._fieldEls[alarmEditField].focus();
+		}
+	}
+
+	function handleAlarmEditKeydown(e) {
+		if (!alarmEditing) return;
+
+		const fieldCount = is12hMode ? 3 : 2;
+
+		if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+			e.preventDefault();
+			alarmEditField = (alarmEditField + 1) % fieldCount;
+			renderAlarmEditFields();
+		} else if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+			e.preventDefault();
+			alarmEditField = (alarmEditField - 1 + fieldCount) % fieldCount;
+			renderAlarmEditFields();
+		} else if (e.key === "ArrowUp") {
+			e.preventDefault();
+			const fields = getAlarmFields();
+			if (alarmEditField === 2) {
+				// Toggle AM/PM
+				fields[2] = fields[2] === "AM" ? "PM" : "AM";
+			} else {
+				const max = alarmEditField === 0 ? (is12hMode ? 12 : 24) : 60;
+				fields[alarmEditField] = clampAlarmField(fields[alarmEditField] + 1, max);
+			}
+			setAlarmFromFields(fields);
+			renderAlarmEditFields();
+		} else if (e.key === "ArrowDown") {
+			e.preventDefault();
+			const fields = getAlarmFields();
+			if (alarmEditField === 2) {
+				fields[2] = fields[2] === "AM" ? "PM" : "AM";
+			} else {
+				const max = alarmEditField === 0 ? (is12hMode ? 12 : 24) : 60;
+				fields[alarmEditField] = clampAlarmField(fields[alarmEditField] - 1, max);
+			}
+			setAlarmFromFields(fields);
+			renderAlarmEditFields();
+		} else if (e.key === "Enter") {
+			e.preventDefault();
+			exitAlarmEdit(true);
+		} else if (e.key === "Escape") {
+			e.preventDefault();
+			exitAlarmEdit(false);
+		}
+	}
+
+	function exitAlarmEdit(confirm) {
+		alarmEditing = false;
+		alarmTimeDisplay.classList.remove("timer-editing");
+		alarmTimeDisplay._fieldEls = null;
+		alarmTimeDisplay.textContent = formatAlarmDisplay(alarmTime);
+
+		if (alarmToggleBtn) alarmToggleBtn.disabled = false;
+		if (alarmTestBtn) alarmTestBtn.disabled = false;
+
+		if (confirm) {
+			const now = new Date();
+			const nowHH = String(now.getHours()).padStart(2, "0");
+			const nowMM = String(now.getMinutes()).padStart(2, "0");
+			const nowTime = `${nowHH}:${nowMM}`;
+
+			if (!alarmTime || alarmTime <= nowTime) {
+				showToast("Escolha uma hora futura");
+				alarmTime = null;
+				alarmTimeDisplay.textContent = "--:--";
+				return;
+			}
+
+			saveAlarm();
+			renderAlarmUI();
+			showToast("Alarme definido");
+		}
+	}
+
 	/* ---------- handlers ---------- */
 
 	function handleTimezoneChange(timezone) {
@@ -814,6 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		formatToggle.textContent = is12hMode ? "12h" : "24h";
 		formatterCache = null;
 		updateClock();
+		alarmTimeDisplay.textContent = formatAlarmDisplay(alarmTime);
 		saveValue("use12h", is12hMode ? "true" : "false");
 	}
 
@@ -975,7 +1125,6 @@ document.addEventListener('DOMContentLoaded', () => {
 	});
 
 	// Alarm controls
-	alarmTimeInput.addEventListener("change", setAlarmTime);
 	alarmToggleBtn.addEventListener("click", toggleAlarm);
 	alarmTestBtn.addEventListener("click", playAlarmSound);
 
@@ -992,6 +1141,17 @@ document.addEventListener('DOMContentLoaded', () => {
 	timerStartBtn.addEventListener("click", startTimer);
 	timerPauseBtn.addEventListener("click", pauseTimer);
 	timerResetBtn.addEventListener("click", resetTimer);
+
+	// Alarm controls
+	alarmTimeDisplay.addEventListener("click", enterAlarmEdit);
+	alarmTimeDisplay.addEventListener("keydown", (e) => {
+		if (alarmEditing) {
+			handleAlarmEditKeydown(e);
+		} else if (e.key === "Enter" || e.key === " ") {
+			e.preventDefault();
+			enterAlarmEdit();
+		}
+	});
 
 	// Keyboard shortcuts: F = fullscreen, T = 12h/24h
 	document.addEventListener("keydown", (e) => {
@@ -1021,6 +1181,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (e.key === "use12h") {
 			is12hMode = e.newValue === "true";
 			formatToggle.textContent = is12hMode ? "12h" : "24h";
+			updateClock();
+			alarmTimeDisplay.textContent = formatAlarmDisplay(alarmTime);
 		}
 		if (e.key === "theme" && e.newValue) {
 			if (e.newValue === "custom") {

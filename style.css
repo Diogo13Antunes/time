@@ -537,6 +537,39 @@ body::after {
 	text-shadow:
 		0 0 0.5rem var(--accent-glow-1),
 		0 0 1.5rem var(--accent-glow-2);
+	cursor: pointer;
+	user-select: none;
+}
+
+.alarm-time-display.timer-editing {
+	cursor: default;
+}
+
+.alarm-time-display:focus-visible {
+	outline: var(--btn-focus);
+	outline-offset: 2px;
+}
+
+.alarm-edit-field {
+	display: inline-block;
+	padding: 0 2px;
+}
+
+.alarm-edit-field.active {
+	text-decoration: underline;
+	text-decoration-color: var(--accent);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+}
+
+.alarm-edit-field:focus {
+	outline: none;
+}
+
+.alarm-edit-sep {
+	margin: 0 2px;
+	pointer-events: none;
+	user-select: none;
 }
 
 .alarm-label {
@@ -544,24 +577,6 @@ body::after {
 	font-size: 0.85rem;
 	color: rgba(245, 245, 245, 0.6);
 	margin-bottom: -0.5rem;
-}
-
-#alarm-time-input {
-	font-family: 'Digital-7 Mono', monospace, Arial, sans-serif;
-	background: rgba(255, 255, 255, 0.055);
-	backdrop-filter: blur(14px);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	color: var(--accent);
-	font-size: 1.5rem;
-	padding: 0.5rem 1rem;
-	border-radius: 999px;
-	text-align: center;
-	width: clamp(120px, 20vw, 200px);
-}
-
-#alarm-time-input::-webkit-calendar-picker-indicator {
-	filter: invert(1);
-	cursor: pointer;
 }
 
 .alarm-status {
@@ -584,6 +599,11 @@ body::after {
 	display: flex;
 	gap: 0.75rem;
 	align-items: center;
+}
+
+.alarm-controls button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
 }
 
 /* ---------- Alarm flash ---------- */

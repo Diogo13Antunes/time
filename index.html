@@ -78,9 +78,8 @@
 
 		<section id="tab-alarm" class="tab-panel">
 			<div class="alarm-card">
-				<div class="alarm-time-display" id="alarm-time-display">--:--</div>
-				<label class="alarm-label" id="alarm-label" for="alarm-time-input">Definir alarme</label>
-				<input type="time" id="alarm-time-input" />
+				<div class="alarm-time-display" id="alarm-time-display" aria-label="Definir alarme" role="button" tabindex="0">--:--</div>
+				<label class="alarm-label" id="alarm-label">Definir alarme</label>
 				<div class="alarm-controls">
 					<button id="alarm-toggle-btn" class="icon-btn" aria-label="Ativar/desativar alarme" aria-pressed="false" title="Alarme desligado">
 						<i class="bi bi-alarm" id="alarm-icon"></i>
