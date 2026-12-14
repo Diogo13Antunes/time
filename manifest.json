@@ -1,0 +1,17 @@
+{
+	"name": "Time",
+	"short_name": "Time",
+	"description": "Digital clock with timezone support and custom themes",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#050505",
+	"theme_color": "#050505",
+	"orientation": "portrait",
+	"icons": [
+		{
+			"src": "favicon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml"
+		}
+	]
+}
